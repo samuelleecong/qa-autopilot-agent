@@ -4,6 +4,11 @@
 
 QA Autopilot Agent
 
+## Identity Tab
+
+- Name: `QA Autopilot Agent`
+- Email: use the contact email you want prospects to use for this agent
+
 ## Suggested Category
 
 QA Engineer
@@ -54,3 +59,30 @@ OpenCode repo skills:
 
 These skills allow the agent to keep improving QA coverage after the first suite
 is generated.
+
+## Tech Stack Tab
+
+- OpenCode project agents and repo-local skills for suite maintenance
+- LangGraph for deterministic workflow orchestration
+- pytest for core test execution
+- Playwright for browser smoke tests
+- Schemathesis and Hypothesis for optional OpenAPI fuzzing
+- pytest-json-report, JUnit XML, pytest-html, Allure, and coverage.py for reports
+- DeepSeek V4 Flash through an OpenAI-compatible API for optional planning notes
+
+## About Tab
+
+Use the pitch above. Emphasize that OpenCode maintains the tests while pytest,
+Playwright, and Schemathesis provide deterministic pass/fail evidence.
+
+## Portfolio Tab
+
+- GitHub: https://github.com/samuelleecong/qa-autopilot-agent
+- Demo command: `qa-agent workflow examples/target_manifest.json --out dist/workflow`
+- Verification evidence: `ruff check src tests`, `mypy src`, `pytest`
+
+## Pricing Tab
+
+For the Kaiki Coelho QA role, align to the posted $5k/month budget and 3-month
+duration. The repo supports external-only operation because it runs against an
+explicit public `TARGET_BASE_URL` and optional environment-provided auth token.
