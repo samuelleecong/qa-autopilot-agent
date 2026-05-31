@@ -1,0 +1,48 @@
+{
+  "name": "Demo Commerce API",
+  "base_url_env": "TARGET_BASE_URL",
+  "risk_profile": "checkout and account flows are release blocking",
+  "endpoints": [
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/health",
+      "expected_status": 200,
+      "expected_json_keys": ["status"],
+      "criticality": "high"
+    },
+    {
+      "name": "list_products",
+      "method": "GET",
+      "path": "/api/products",
+      "expected_status": 200,
+      "expected_json_keys": ["items"],
+      "criticality": "medium"
+    },
+    {
+      "name": "create_order",
+      "method": "POST",
+      "path": "/api/orders",
+      "expected_status": 201,
+      "json_body": {
+        "product_id": "sku_demo",
+        "quantity": 1
+      },
+      "expected_json_keys": ["id", "status"],
+      "auth_required": true,
+      "criticality": "high"
+    }
+  ],
+  "browser_flows": [
+    {
+      "name": "home_page_loads",
+      "path": "/",
+      "must_contain": ["Demo"]
+    }
+  ],
+  "release_criteria": {
+    "min_pass_rate": 0.95,
+    "max_critical_failures": 0
+  }
+}
+

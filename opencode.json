@@ -1,0 +1,75 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "skill": {
+      "*": "allow"
+    },
+    "edit": {
+      "*": "ask",
+      "docs/**": "allow",
+      "examples/**": "allow",
+      "generated/**": "allow",
+      "src/qa_autopilot_agent/**": "allow",
+      "tests/**": "allow",
+      ".opencode/**": "ask",
+      ".github/**": "ask"
+    },
+    "bash": {
+      "*": "ask",
+      "qa-agent *": "allow",
+      "python -m qa_autopilot_agent *": "allow",
+      "python -m pytest*": "allow",
+      "pytest*": "allow",
+      "python -m unittest*": "allow",
+      "ruff *": "allow",
+      "mypy *": "allow",
+      "git diff*": "allow",
+      "git status*": "allow"
+    },
+    "external_directory": "deny",
+    "webfetch": "ask",
+    "websearch": "ask"
+  },
+  "agent": {
+    "qa-maintainer": {
+      "description": "Maintains pytest, Playwright, Schemathesis, and report workflows for QA Autopilot Agent.",
+      "permission": {
+        "skill": {
+          "*": "allow"
+        },
+        "edit": {
+          "*": "ask",
+          "generated/**": "allow",
+          "tests/**": "allow",
+          "src/qa_autopilot_agent/**": "allow"
+        },
+        "bash": {
+          "*": "ask",
+          "qa-agent *": "allow",
+          "python -m pytest*": "allow",
+          "pytest*": "allow",
+          "ruff *": "allow",
+          "mypy *": "allow"
+        }
+      }
+    },
+    "qa-reviewer": {
+      "description": "Reviews QA suite changes and release-risk reports without editing files.",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "ask",
+          "python -m pytest*": "allow",
+          "pytest*": "allow",
+          "git diff*": "allow",
+          "git status*": "allow"
+        }
+      }
+    }
+  }
+}
+

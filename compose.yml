@@ -1,0 +1,18 @@
+services:
+  qa-agent:
+    build: .
+    image: qa-autopilot-agent:local
+    environment:
+      TARGET_BASE_URL: ${TARGET_BASE_URL:-https://example.com}
+      TARGET_AUTH_TOKEN: ${TARGET_AUTH_TOKEN:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      QA_AGENT_MODEL: ${QA_AGENT_MODEL:-deepseek-v4-flash}
+    volumes:
+      - ./dist:/app/dist
+      - ./generated:/app/generated
+    command:
+      - workflow
+      - examples/target_manifest.json
+      - --out
+      - dist/workflow
+

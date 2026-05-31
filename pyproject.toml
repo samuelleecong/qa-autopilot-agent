@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qa-autopilot-agent"
+version = "0.1.0"
+description = "AI-assisted QA automation agent for API, browser smoke, regression, and bug-report workflows."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Samuel Lee Cong" }]
+keywords = ["qa", "pytest", "playwright", "automation", "agent", "deepseek"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "langgraph>=1.0.0",
+  "httpx>=0.28.0",
+  "pytest>=8.0.0",
+  "pytest-cov>=7.0.0",
+  "pytest-html>=4.1.0",
+  "pytest-json-report>=1.5.0",
+  "pytest-playwright>=0.7.0",
+  "playwright>=1.57.0",
+  "allure-pytest>=2.15.0",
+]
+
+[project.optional-dependencies]
+agent = [
+  "pydantic-ai-slim[openai]>=1.0.0",
+]
+api-fuzz = [
+  "schemathesis>=4.0.0",
+  "hypothesis>=6.0.0",
+]
+dev = [
+  "mypy>=1.18.0",
+  "ruff>=0.14.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/samuelleecong/qa-autopilot-agent"
+Repository = "https://github.com/samuelleecong/qa-autopilot-agent"
+
+[project.scripts]
+qa-agent = "qa_autopilot_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
