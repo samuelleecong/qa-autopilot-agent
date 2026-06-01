@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from qa_autopilot_agent.security import contains_secret_material
+
 HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE"]
 Criticality = Literal["low", "medium", "high"]
 TestKind = Literal["api_contract", "api_negative", "browser_smoke", "regression"]
+ReleaseStatus = Literal["PASS", "BLOCK"]
+
+ENV_VAR_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 @dataclass(frozen=True)
@@ -22,6 +28,7 @@ class Endpoint:
     json_body: dict[str, Any] | None = None
     auth_required: bool = False
     criticality: Criticality = "medium"
+    safe_to_mutate: bool = False
 
     @staticmethod
     def from_dict(raw: dict[str, Any]) -> Endpoint:
@@ -31,19 +38,39 @@ class Endpoint:
         path = str(raw.get("path", ""))
         if not path.startswith("/"):
             raise ValueError(f"Endpoint path must start with '/': {path}")
+        if contains_secret_material(path):
+            raise ValueError(
+                "Endpoint path cannot contain secret-shaped material; "
+                "use environment variables for credentials"
+            )
         criticality = str(raw.get("criticality", "medium")).lower()
         if criticality not in {"low", "medium", "high"}:
             raise ValueError(f"Unsupported criticality: {criticality}")
+        json_body = raw.get("json_body")
+        if contains_secret_material(json_body):
+            raise ValueError(
+                "Endpoint json_body cannot contain secret-shaped keys or values; "
+                "use environment variables for credentials"
+            )
         return Endpoint(
             name=str(raw["name"]),
             method=method,  # type: ignore[arg-type]
             path=path,
             expected_status=int(raw.get("expected_status", 200)),
             expected_json_keys=tuple(str(key) for key in raw.get("expected_json_keys", [])),
-            json_body=raw.get("json_body"),
+            json_body=json_body,
             auth_required=bool(raw.get("auth_required", False)),
             criticality=criticality,  # type: ignore[arg-type]
+            safe_to_mutate=bool(raw.get("safe_to_mutate", False)),
         )
+
+    @property
+    def is_mutating(self) -> bool:
+        return self.method in {"POST", "PUT", "PATCH", "DELETE"}
+
+    @property
+    def is_safe_to_execute(self) -> bool:
+        return not self.is_mutating or self.safe_to_mutate
 
 
 @dataclass(frozen=True)
@@ -57,10 +84,15 @@ class BrowserFlow:
         path = str(raw.get("path", "/"))
         if not path.startswith("/"):
             raise ValueError(f"Browser flow path must start with '/': {path}")
+        must_contain = tuple(str(item) for item in raw.get("must_contain", []))
+        if contains_secret_material(path) or contains_secret_material(must_contain):
+            raise ValueError(
+                "Browser flow path and assertions cannot contain secret-shaped material"
+            )
         return BrowserFlow(
             name=str(raw["name"]),
             path=path,
-            must_contain=tuple(str(item) for item in raw.get("must_contain", [])),
+            must_contain=must_contain,
         )
 
 
@@ -72,9 +104,15 @@ class ReleaseCriteria:
     @staticmethod
     def from_dict(raw: dict[str, Any] | None) -> ReleaseCriteria:
         raw = raw or {}
+        min_pass_rate = float(raw.get("min_pass_rate", 0.95))
+        max_critical_failures = int(raw.get("max_critical_failures", 0))
+        if not 0 <= min_pass_rate <= 1:
+            raise ValueError("release_criteria.min_pass_rate must be between 0 and 1")
+        if max_critical_failures < 0:
+            raise ValueError("release_criteria.max_critical_failures cannot be negative")
         return ReleaseCriteria(
-            min_pass_rate=float(raw.get("min_pass_rate", 0.95)),
-            max_critical_failures=int(raw.get("max_critical_failures", 0)),
+            min_pass_rate=min_pass_rate,
+            max_critical_failures=max_critical_failures,
         )
 
 
@@ -83,6 +121,7 @@ class TargetManifest:
     name: str
     base_url_env: str = "TARGET_BASE_URL"
     openapi_schema_path: str | None = None
+    allow_schema_mutations: bool = False
     risk_profile: str = ""
     endpoints: tuple[Endpoint, ...] = ()
     browser_flows: tuple[BrowserFlow, ...] = ()
@@ -94,12 +133,19 @@ class TargetManifest:
         browser_flows = tuple(BrowserFlow.from_dict(item) for item in raw.get("browser_flows", []))
         if not endpoints and not browser_flows:
             raise ValueError("Manifest must define at least one endpoint or browser flow")
+        base_url_env = str(raw.get("base_url_env", "TARGET_BASE_URL"))
+        if not ENV_VAR_RE.fullmatch(base_url_env):
+            raise ValueError(
+                "base_url_env must be a valid environment variable name "
+                "matching ^[A-Za-z_][A-Za-z0-9_]*$"
+            )
         return TargetManifest(
             name=str(raw["name"]),
-            base_url_env=str(raw.get("base_url_env", "TARGET_BASE_URL")),
+            base_url_env=base_url_env,
             openapi_schema_path=(
                 str(raw["openapi_schema_path"]) if raw.get("openapi_schema_path") else None
             ),
+            allow_schema_mutations=bool(raw.get("allow_schema_mutations", False)),
             risk_profile=str(raw.get("risk_profile", "")),
             endpoints=endpoints,
             browser_flows=browser_flows,
@@ -162,3 +208,17 @@ class TestRunSummary:
         if executed <= 0:
             return 0.0
         return self.passed / executed
+
+    @property
+    def critical_failures(self) -> int:
+        return sum(1 for finding in self.findings if finding.severity == "high")
+
+
+@dataclass(frozen=True)
+class ReleaseDecision:
+    status: ReleaseStatus
+    reasons: tuple[str, ...]
+
+    @property
+    def is_release_ready(self) -> bool:
+        return self.status == "PASS"

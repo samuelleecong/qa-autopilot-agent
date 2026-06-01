@@ -35,7 +35,7 @@ def build_plan(manifest: TargetManifest, use_llm: bool = False) -> QAPlan:
                     rationale="Auth-required endpoints must fail closed without a token.",
                 )
             )
-        if endpoint.criticality == "high":
+        if endpoint.criticality == "high" and endpoint.is_safe_to_execute:
             cases.append(
                 TestCase(
                     id=f"regression_{endpoint.name}",

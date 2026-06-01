@@ -26,8 +26,18 @@
 ## Security
 
 - No credentials in manifests.
+- Secret-shaped material in request bodies, endpoint paths, browser paths, and
+  browser assertions is rejected during manifest parsing.
 - Environment variables are the only supported secret source.
 - Reports pass through redaction before being written.
+- Release decisions enforce the manifest's pass-rate and critical-failure gates.
+- Skipped high-criticality checks are treated as release-blocking coverage gaps.
+- Repeated regression probes are generated only for high-criticality `GET`
+  endpoints or endpoints marked `safe_to_mutate`.
+- Mutating contract and schema-fuzz calls are skipped unless the manifest
+  explicitly marks the endpoint or schema as safe for live mutation.
+- Schema fuzzing uses the same explicit `base_url` fixture as the rest of the
+  generated suite.
 - LLM planning is disabled unless `--llm` is set.
 - The generated suite requires `TARGET_BASE_URL` or `--base-url`; it does not
   guess production targets.

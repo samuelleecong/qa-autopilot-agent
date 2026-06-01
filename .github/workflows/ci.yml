@@ -22,4 +22,8 @@ jobs:
         run: mypy src
       - name: Test
         run: pytest --cov=qa_autopilot_agent --cov-report=xml --junitxml=reports/junit.xml
-
+      - name: Verify generated suite collection
+        run: |
+          qa-agent generate examples/target_manifest.json --out generated/customer-qa-suite
+          cd generated/customer-qa-suite
+          pytest --collect-only -q

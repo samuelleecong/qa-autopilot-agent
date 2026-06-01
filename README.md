@@ -30,14 +30,16 @@ qa-agent plan examples/target_manifest.json --out dist/qa-plan.json
 qa-agent generate examples/target_manifest.json --out generated/customer-qa-suite
 qa-agent workflow examples/target_manifest.json --out dist/workflow
 qa-agent run generated/customer-qa-suite --base-url https://example.com
-qa-agent report generated/customer-qa-suite/reports --out dist/qa-report.md
+qa-agent report generated/customer-qa-suite/reports \
+  --manifest examples/target_manifest.json \
+  --out dist/qa-report.md
 qa-agent submission-pack --out dist/agentalent
 ```
 
-For a no-dependency smoke check of the repository itself:
+For a local smoke check after installing the development dependencies:
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests
 ```
 
 ## DeepSeek Configuration
@@ -90,7 +92,13 @@ opencode run --agent qa-maintainer \
 ## Safety Model
 
 - secrets are loaded from environment variables only
+- secret-shaped material is rejected from manifest request bodies, endpoint paths,
+  browser paths, and browser assertions
 - generated reports redact common secret patterns
+- release reports enforce manifest pass-rate and critical-failure gates
+- skipped high-criticality checks are release-blocking coverage gaps
+- repeated regression checks are generated only for high-criticality `GET` endpoints by default
+- mutating API and schema-fuzz calls are skipped unless the manifest explicitly opts in
 - live target execution requires an explicit `--base-url`
 - LLM planning is opt-in with `--llm`
 - OpenCode permissions ask before broad shell/Git/CI changes

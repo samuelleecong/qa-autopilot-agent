@@ -52,9 +52,12 @@ testing frameworks over time, not just generate a one-off suite.
 
 - Automated testing: generates a maintainable pytest project from a target manifest.
 - API testing: validates status codes, JSON contracts, auth failure behavior, and
-  critical regressions.
+  safe critical regressions.
 - Smoke testing: runs Playwright browser checks for release-critical pages.
 - Bug detection: converts failing JSON/JUnit reports into prioritized findings.
+- Safety: skips mutating live API/schema calls unless explicitly allowed in the manifest,
+  rejects secret-shaped request bodies, endpoint/browser paths, and browser assertions,
+  and blocks release on skipped critical coverage.
 - Reporting: emits JUnit XML, JSON, HTML, Allure-compatible output, and Markdown summaries.
 - Maintenance: OpenCode skills guide API test generation, browser smoke coverage, and bug triage.
 
@@ -63,6 +66,8 @@ testing frameworks over time, not just generate a one-off suite.
 ```bash
 qa-agent generate examples/target_manifest.json --out generated/customer-qa-suite
 qa-agent run generated/customer-qa-suite --base-url https://target.example
-qa-agent report generated/customer-qa-suite/reports --out dist/qa-report.md
+qa-agent report generated/customer-qa-suite/reports \\
+  --manifest examples/target_manifest.json \\
+  --out dist/qa-report.md
 ```
 """

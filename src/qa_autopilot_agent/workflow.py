@@ -24,6 +24,7 @@ class QAWorkflowState(TypedDict, total=False):
     reports_dir: str
     report_path: str
     submission_dir: str
+    release_status: str
     exit_code: int
     events: list[str]
 
@@ -95,7 +96,12 @@ def _generate_node(state: QAWorkflowState) -> QAWorkflowState:
 
 
 def _execute_node(state: QAWorkflowState) -> QAWorkflowState:
-    result = run_suite(Path(state["suite_dir"]), base_url=state.get("base_url"))
+    manifest = TargetManifest.load(Path(state["manifest_path"]))
+    result = run_suite(
+        Path(state["suite_dir"]),
+        base_url=state.get("base_url"),
+        base_url_env=manifest.base_url_env,
+    )
     return _with_event(
         state,
         f"executed:{result.exit_code}",
@@ -105,11 +111,21 @@ def _execute_node(state: QAWorkflowState) -> QAWorkflowState:
 
 
 def _report_node(state: QAWorkflowState) -> QAWorkflowState:
+    manifest = TargetManifest.load(Path(state["manifest_path"]))
     reports_dir = Path(state["reports_dir"])
     report_path = Path(state["output_dir"]) / "qa-report.md"
-    summary = summarize_reports(reports_dir)
-    write_markdown_report(summary, report_path)
-    return _with_event(state, f"reported:{report_path}", report_path=str(report_path))
+    summary = summarize_reports(reports_dir, manifest)
+    decision = write_markdown_report(summary, report_path, manifest.release_criteria)
+    exit_code = int(state.get("exit_code", 0))
+    if not decision.is_release_ready and exit_code == 0:
+        exit_code = 1
+    return _with_event(
+        state,
+        f"reported:{report_path}:{decision.status}",
+        report_path=str(report_path),
+        release_status=decision.status,
+        exit_code=exit_code,
+    )
 
 
 def _submission_node(state: QAWorkflowState) -> QAWorkflowState:
